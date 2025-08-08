@@ -672,6 +672,11 @@ impl JoltONNXCycle {
                     .map(|i| ElementWiseLookup::Sub(SUB(ts1[i], ts2[i])))
                     .collect(),
             ),
+            ONNXOpcode::Pow => Some(
+                (0..MAX_TENSOR_SIZE)
+                    .map(|i| ElementWiseLookup::Mul(MUL(ts1[i], ts1[i])))
+                    .collect(),
+            ),
             _ => None,
         }
     }

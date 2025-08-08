@@ -260,6 +260,7 @@ impl ONNXInstr {
             ONNXOpcode::Add
             | ONNXOpcode::Sub
             | ONNXOpcode::Mul
+            | ONNXOpcode::Pow
         );
 
         flags[CircuitFlags::RightOperandIsTs2Value as usize] = matches!(
@@ -281,7 +282,8 @@ impl ONNXInstr {
 
         flags[CircuitFlags::MultiplyOperands as usize] = matches!(
             self.opcode,
-            ONNXOpcode::Mul,
+            ONNXOpcode::Mul
+            | ONNXOpcode::Pow
         );
 
         flags[CircuitFlags::WriteLookupOutputToTD as usize] = matches!(
@@ -289,6 +291,7 @@ impl ONNXInstr {
             ONNXOpcode::Add
             | ONNXOpcode::Sub
             | ONNXOpcode::Mul
+            | ONNXOpcode::Pow
         );
 
         flags

@@ -232,7 +232,8 @@ mod tests {
     };
     use log::info;
     use onnx_tracer::{
-        custom_addsubmul_model, logger::init_logger, model, scalar_addsubmul_model, tensor::Tensor,
+        circuit::ops::poly::PolyOp, custom_addsubmul_model, graph::utilities::create_polyop_node,
+        logger::init_logger, model, scalar_addsubmul_model, tensor::Tensor,
     };
     use serde_json::Value;
     use std::{collections::HashMap, fs::File, io::Read};
@@ -275,6 +276,47 @@ mod tests {
         println!("Execution trace: {raw_trace:#?}");
         let execution_trace = jolt_execution_trace(raw_trace);
 
+        let snark: JoltSNARK<Fr, PCS, KeccakTranscript> =
+            JoltSNARK::prove(pp.clone(), execution_trace);
+
+        // --- Verification ---
+        snark.verify((&pp).into()).unwrap();
+    }
+
+    #[test]
+    fn test_custom_pow() {
+        const SCALE: i32 = 7;
+        const NODE_OUTPUT_IDX: usize = 0;
+        let out_dims = vec![1, 4];
+
+        // --- Preprocessing ---
+        let custom_pow_model = {
+            let mut model = custom_addsubmul_model();
+
+            // create a pow node
+            let pow_node = create_polyop_node(
+                PolyOp::Pow(2),
+                SCALE,
+                vec![(4, NODE_OUTPUT_IDX)],
+                out_dims.clone(),
+                5,
+                1,
+            );
+            model.insert_node(pow_node);
+            model.set_outputs(vec![(5, NODE_OUTPUT_IDX)]);
+            model
+        };
+
+        let program_bytecode = onnx_tracer::decode_model(custom_pow_model.clone());
+        let pp: JoltProverPreprocessing<Fr, PCS, KeccakTranscript> =
+            JoltSNARK::prover_preprocess(program_bytecode);
+
+        // --- Proving ---
+        // Get execution trace
+        let input = Tensor::new(Some(&[10, 20, 30, 40]), &[1, 4]).unwrap();
+        let raw_trace = onnx_tracer::execution_trace(custom_pow_model, &input);
+        let execution_trace = jolt_execution_trace(raw_trace);
+        println!("Execution trace: {execution_trace:#?}");
         let snark: JoltSNARK<Fr, PCS, KeccakTranscript> =
             JoltSNARK::prove(pp.clone(), execution_trace);
 
